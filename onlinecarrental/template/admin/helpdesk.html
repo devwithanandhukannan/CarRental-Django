@@ -1,0 +1,156 @@
+{% extends 'admin/base.html' %}
+{% load static %}
+
+{% block content %}
+    <div class="container pt-5 pb-5">
+        <h1 class="mb-4 text-dark fw-bold fs-3 text-center">Admin - Help Desk Management</h1>
+        {% if messages %}
+            <div class="alert alert-dismissible fade show {% if 'error' in messages.tags %}alert-danger{% else %}alert-success{% endif %}" role="alert">
+                {% for message in messages %}
+                    {{ message }}
+                {% endfor %}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endif %}
+        <div class="row">
+            {% for help_request in help_requests %}
+                <div class="col-lg-12 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title text-primary fw-bold fs-5">
+                                Help Request #{{ help_request.id }} - {{ help_request.booking.vehicle.brand }} {{ help_request.booking.vehicle.model }}
+                            </h5>
+                            <p class="card-text fs-6">
+                                <strong>Customer:</strong> {{ help_request.booking.customer.user.username }}<br>
+                                <strong>Issue Type:</strong> {{ help_request.get_issue_type_display }}<br>
+                                <strong>Status:</strong>
+                                <span class="badge {% if help_request.status == 'Completed' %}bg-success{% elif help_request.status == 'Arranged' %}bg-info{% else %}bg-warning{% endif %}">
+                                    {{ help_request.status }}
+                                </span><br>
+                                <strong>Location:</strong> <a href="{{ help_request.gmap_location }}" target="_blank">{{ help_request.gmap_location }}</a><br>
+                                <strong>Created At:</strong> {{ help_request.created_at|date:"d M Y H:i" }}<br>
+                                <strong>Updated At:</strong> {{ help_request.updated_at|date:"d M Y H:i" }}<br>
+                                {% if help_request.assigned_assistance %}
+                                    <strong>Assigned Assistance:</strong> {{ help_request.assigned_assistance.name }} ({{ help_request.assigned_assistance.get_role_display }})<br>
+                                {% else %}
+                                    <strong>Assigned Assistance:</strong> None<br>
+                                {% endif %}
+                            </p>
+                            <div class="message-box mt-3" style="max-height: 300px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                                {% for message in help_request.messages.all %}
+                                    <div class="{% if message.sender == request.user %}message-sent bg-light-blue{% else %}message-received bg-light-gray{% endif %}" style="margin: 5px 0; padding: 8px; border-radius: 5px;">
+                                        <strong>{{ message.sender.username }} ({{ message.created_at|date:"d M Y H:i" }}):</strong>
+                                        <p>{{ message.message }}</p>
+                                        {% if message.approximate_reach_time %}
+                                            <p><strong>Estimated Reach Time:</strong> {{ message.approximate_reach_time }}</p>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <p>No messages yet.</p>
+                                {% endfor %}
+                            </div>
+                            {% if help_request.status != 'Completed' %}
+                                <form method="POST" action="{% url 'admin:assign_assistance' %}" class="mt-3">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="request_id" value="{{ help_request.id }}">
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label for="assistance{{ help_request.id }}" class="form-label">Assign Assistance</label>
+                                            <select class="form-select" id="assistance{{ help_request.id }}" name="assistance_id" {% if help_request.assigned_assistance %}required{% endif %}>
+                                                <option value="" {% if not help_request.assigned_assistance %}selected{% endif %}>Select Assistance</option>
+                                                {% if help_request.assigned_assistance %}
+                                                    <option value="{{ help_request.assigned_assistance.id }}" selected>
+                                                        {{ help_request.assigned_assistance.name }} ({{ help_request.assigned_assistance.get_role_display }})
+                                                    </option>
+                                                {% endif %}
+                                                {% for assistance in assistances %}
+                                                    {% if assistance != help_request.assigned_assistance %}
+                                                        <option value="{{ assistance.id }}">
+                                                            {{ assistance.name }} ({{ assistance.get_role_display }})
+                                                        </option>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label for="status{{ help_request.id }}" class="form-label">Status</label>
+                                            <select class="form-select" id="status{{ help_request.id }}" name="status" required>
+                                                {% for value, display in HelpRequest.STATUS_CHOICES %}
+                                                    <option value="{{ value }}" {% if help_request.status == value %}selected{% endif %}>{{ display }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label for="approximate_reach_time{{ help_request.id }}" class="form-label">Estimated Reach Time (Optional)</label>
+                                            <input type="text" class="form-control" id="approximate_reach_time{{ help_request.id }}" name="approximate_reach_time" placeholder="e.g., 30 minutes">
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="message{{ help_request.id }}" class="form-label">Response Message (Optional)</label>
+                                        <textarea class="form-control" id="message{{ help_request.id }}" name="message" rows="3"></textarea>
+                                        <div class="error-message text-danger" id="messageError{{ help_request.id }}"></div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Update Help Request</button>
+                                </form>
+                            {% endif %}
+                            {% if help_request.status == 'Arranged' %}
+                                <form method="POST" action="{% url 'admin:complete_help_request' %}" class="mt-3 d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="request_id" value="{{ help_request.id }}">
+                                    <button type="submit" class="btn btn-success">Mark as Completed</button>
+                                </form>
+                            {% endif %}
+                            <form method="POST" action="{% url 'admin:help_request_delete' %}" class="mt-3 d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="id" value="{{ help_request.id }}">
+                                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this help request?');">
+                                    <i class="bi bi-trash me-1"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="alert alert-info text-center py-4 fs-5">
+                        <i class="bi bi-info-circle me-2"></i> No help requests found
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+    <script>
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function(e) {
+                let isValid = true;
+                const message = this.querySelector('textarea[name="message"]');
+                const errorDiv = this.querySelector('.error-message');
+                const assistance = this.querySelector('select[name="assistance_id"]');
+                const status = this.querySelector('select[name="status"]');
+
+                if (message && message.value.trim() && message.value.trim().length < 5) {
+                    errorDiv.textContent = 'Message must be at least 5 characters';
+                    isValid = false;
+                } else if (message && errorDiv) {
+                    errorDiv.textContent = '';
+                }
+
+                if (assistance && !assistance.value && status.value !== 'Completed' && !{{ help_request.assigned_assistance|yesno:"true,false" }}) {
+                    alert('Please select an assistance for non-Completed status');
+                    isValid = false;
+                }
+
+                if (!status.value) {
+                    alert('Please select a status');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                }
+            });
+        });
+    </script>
+{% endblock %}

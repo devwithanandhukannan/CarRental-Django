@@ -1,0 +1,230 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Admin Dashboard">
+    <meta name="author" content="Your Company">
+    <title>Dashboard - Admin Panel</title>
+
+    <!-- External Styles -->
+    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet">
+    <link href="{% static 'css/admin_styles.css' %}" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --primary-color: #1a252f;
+            --sidebar-width: 250px;
+            --transition-speed: 0.3s;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f5f6fa;
+        }
+
+        .sb-topnav {
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 0.75rem 1rem;
+        }
+
+        .navbar-brand {
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: color var(--transition-speed) ease;
+        }
+
+        .navbar-brand:hover {
+            color: #adb5bd !important;
+        }
+
+        #sidebarToggle {
+            color: #fff;
+            transition: transform var(--transition-speed) ease;
+        }
+
+        #sidebarToggle:hover {
+            transform: scale(1.1);
+        }
+
+        .sb-sidenav {
+            width: var(--sidebar-width-2);
+            background-color: #212529;
+            transition: width var(--transition-speed) ease;
+        }
+
+        .sb-sidenav-menu-heading {
+            color: #adb5bd;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 1rem 1.5rem 0.5rem;
+        }
+
+        .nav-link {
+            color: #ced4da !important;
+            padding: 0.75rem 1.5rem;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .nav-link:hover {
+            color: #fff !important;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .sb-nav-link-icon {
+            margin-right: 0.75rem;
+            width: 1.25rem;
+            text-align: center;
+        }
+
+        .dropdown-menu {
+            border: none;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-top: 0.5rem;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .sb-sidenav-footer {
+            background-color: #1a252f;
+            color: #adb5bd;
+            padding: 1rem;
+            font-size: 0.9rem;
+        }
+
+        footer {
+            background-color: #fff !important;
+            border-top: 1px solid #e9ecef;
+            color: #6c757d;
+        }
+
+        @media (max-width: 768px) {
+            .sb-sidenav {
+                width: 0;
+                overflow-x: hidden;
+            }
+            
+            .sb-nav-fixed #layoutSidenav_content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body class="sb-nav-fixed">
+    <!-- Top Navigation -->
+    <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
+        <a class="navbar-brand ps-3" href="index.html">Rent-a-Ride</a>
+        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0" id="sidebarToggle" href="#!">
+            <i class="fas fa-bars"></i>
+        </button>
+        <ul class="navbar-nav ms-auto me-3 me-lg-4">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" id="navbarDropdown" href="#" role="button" 
+                   data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-user fa-fw"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                    <li><a class="dropdown-item" href="{% url 'admin:admin_logout' %}">Logout</a></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Main Layout -->
+    <div id="layoutSidenav">
+        <!-- Sidebar -->
+        <div id="layoutSidenav_nav">
+            <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
+                <div class="sb-sidenav-menu">
+                    <div class="nav">
+                        <div class="sb-sidenav-menu-heading">Core</div>
+                        <a class="nav-link" href="{% url 'admin:admin_dashboard' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-tachometer-alt"></i></div>
+                            Dashboard
+                        </a>
+                        <a class="nav-link" href="{% url 'user:vehicle_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-car"></i></div>
+                            Vehicles
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:admin_booking_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-calendar-check"></i></div>
+                            Bookings
+                        </a>
+                        <a class="nav-link" href="{% url 'user:spare_parts_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-tools"></i></div>
+                            Spare Parts
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:vehicle_reviews' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-star"></i></div>
+                            Reviews
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:order_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-shopping-cart"></i></div>
+                            Orders
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:check_car' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-car-crash"></i></div>
+                            Check Damage
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:view_admin_account' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
+                            Account
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:assistance_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
+                            Assistance
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:help_request_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
+                            Help Desk
+                        </a>
+                        <a class="nav-link" href="{% url 'admin:cleaning_service_list' %}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-user"></i></div>
+                            Cleaning Services
+                        </a>
+                    </div>
+                </div>
+                <div class="sb-sidenav-footer">
+                    <div class="small">Logged in as:</div>
+                    Company Name
+                </div>
+            </nav>
+        </div>
+
+        <!-- Content Area -->
+        <div id="layoutSidenav_content">
+            <main>
+                {% block content %}
+                {% endblock %}
+            </main>
+            <footer class="py-4 mt-auto">
+                <div class="container-fluid px-4">
+                    <div class="d-flex align-items-center justify-content-between small">
+                        <div class="text-muted">Copyright &copy; Your Website 2023</div>
+                        <div>
+                            <a href="#">Privacy Policy</a>
+                            &middot;
+                            <a href="#">Terms & Conditions</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    <script src="{% static 'js/scripts.js' %}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js" crossorigin="anonymous"></script>
+</body>
+</html>

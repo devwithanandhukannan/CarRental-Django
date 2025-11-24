@@ -1,0 +1,282 @@
+{% extends 'admin/base.html' %}
+{% load static %}
+
+{% block content %}
+    <div class="container mt-4">
+        <h2 class="mb-4">Assistance Management</h2>
+        
+        <!-- Add Button -->
+        <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#addAssistanceModal">
+            Add New Assistance
+        </button>
+
+        <!-- Assistance Table -->
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Location</th>
+                        <th>Experience (Years)</th>
+                        <th>Availability</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for assistant in assistants %}
+                    <tr>
+                        <td>{{ assistant.name }}</td>
+                        <td>{{ assistant.email }}</td>
+                        <td>{{ assistant.phone }}</td>
+                        <td>{{ assistant.get_role_display }}</td>
+                        <td>{{ assistant.location }}</td>
+                        <td>{{ assistant.experience_years }}</td>
+                        <td>{{ assistant.availability|yesno:"Available,Not Available" }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning edit-btn" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#editAssistanceModal"
+                                    data-id="{{ assistant.id }}"
+                                    data-name="{{ assistant.name }}"
+                                    data-email="{{ assistant.email }}"
+                                    data-phone="{{ assistant.phone }}"
+                                    data-role="{{ assistant.role }}"
+                                    data-location="{{ assistant.location }}"
+                                    data-experience="{{ assistant.experience_years }}"
+                                    data-availability="{{ assistant.availability }}">Edit</button>
+                            <button class="btn btn-sm btn-danger delete-btn" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#deleteAssistanceModal"
+                                    data-id="{{ assistant.id }}"
+                                    data-name="{{ assistant.name }}">Delete</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center">No assistants found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add Assistance Modal -->
+    <div class="modal fade" id="addAssistanceModal" tabindex="-1" aria-labelledby="addAssistanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addAssistanceModalLabel">Add New Assistance</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addAssistanceForm" method="POST" action="{% url 'admin:assistance_create' %}">
+                    <div class="modal-body">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="addName" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="addName" name="name" required>
+                            <div class="error-message" id="addNameError"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="addEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="addEmail" name="email" required>
+                            <div class="error-message" id="addEmailError"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="addPhone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="addPhone" name="phone" required>
+                            <div class="error-message" id="addPhoneError"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="addRole" class="form-label">Role</label>
+                            <select class="form-select" id="addRole" name="role" required>
+                                {% for value, display in ROLE_CHOICES %}
+                                <option value="{{ value }}">{{ display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="addLocation" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="addLocation" name="location" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="addExperience" class="form-label">Experience (Years)</label>
+                            <input type="number" class="form-control" id="addExperience" name="experience_years" min="0" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Availability</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="addAvailability" name="availability" checked>
+                                <label class="form-check-label" for="addAvailability">Available</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Assistance Modal -->
+    <div class="modal fade" id="editAssistanceModal" tabindex="-1" aria-labelledby="editAssistanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editAssistanceModalLabel">Edit Assistance</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editAssistanceForm" method="POST">
+                    <div class="modal-body">
+                        {% csrf_token %}
+                        <input type="hidden" id="editId" name="id">
+                        <div class="mb-3">
+                            <label for="editName" class="form-label">Name</label>
+                            <input type="text" class="form-control" id="editName" name="name" required>
+                            <div class="error-message" id="editNameError"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="editEmail" name="email" required>
+                            <div class="error-message" id="editEmailError"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editPhone" class="form-label">Phone</label>
+                            <input type="tel" class="form-control" id="editPhone" name="phone" required>
+                            <div class="error-message" id="editPhoneError"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editRole" class="form-label">Role</label>
+                            <select class="form-select" id="editRole" name="role" required>
+                                {% for value, display in ROLE_CHOICES %}
+                                <option value="{{ value }}">{{ display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editLocation" class="form-label">Location</label>
+                            <input type="text" class="form-control" id="editLocation" name="location" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editExperience" class="form-label">Experience (Years)</label>
+                            <input type="number" class="form-control" id="editExperience" name="experience_years" min="0" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Availability</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="editAvailability" name="availability">
+                                <label class="form-check-label" for="editAvailability">Available</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteAssistanceModal" tabindex="-1" aria-labelledby="deleteAssistanceModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteAssistanceModalLabel">Confirm Deletion</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to delete <strong id="deleteAssistanceName"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form id="deleteAssistanceForm" method="POST" action="{% url 'admin:assistance_delete' %}">
+                        {% csrf_token %}
+                        <input type="hidden" id="deleteId" name="id">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Client-side validation
+        function validateForm(formId) {
+            const form = document.getElementById(formId);
+            let isValid = true;
+
+            // Clear previous error messages
+            form.querySelectorAll('.error-message').forEach(error => error.textContent = '');
+
+            // Name validation
+            const name = form.querySelector('[name="name"]').value;
+            if (name.length < 2) {
+                form.querySelector('#' + (formId === 'addAssistanceForm' ? 'addNameError' : 'editNameError')).textContent = 'Name must be at least 2 characters long';
+                isValid = false;
+            }
+
+            // Email validation
+            const email = form.querySelector('[name="email"]').value;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                form.querySelector('#' + (formId === 'addAssistanceForm' ? 'addEmailError' : 'editEmailError')).textContent = 'Please enter a valid email';
+                isValid = false;
+            }
+
+            // Phone validation
+            const phone = form.querySelector('[name="phone"]').value;
+            const phoneRegex = /^\+?[\d\s-]{10,15}$/;
+            if (!phoneRegex.test(phone)) {
+                form.querySelector('#' + (formId === 'addAssistanceForm' ? 'addPhoneError' : 'editPhoneError')).textContent = 'Please enter a valid phone number';
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        // Handle form submissions
+        document.getElementById('addAssistanceForm').addEventListener('submit', function(e) {
+            if (!validateForm('addAssistanceForm')) {
+                e.preventDefault();
+            }
+        });
+
+        document.getElementById('editAssistanceForm').addEventListener('submit', function(e) {
+            if (!validateForm('editAssistanceForm')) {
+                e.preventDefault();
+            }
+        });
+
+        // Populate edit modal
+        document.querySelectorAll('.edit-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const form = document.getElementById('editAssistanceForm');
+                form.action = "{% url 'admin:assistance_update' %}";
+                document.getElementById('editId').value = this.dataset.id;
+                document.getElementById('editName').value = this.dataset.name;
+                document.getElementById('editEmail').value = this.dataset.email;
+                document.getElementById('editPhone').value = this.dataset.phone;
+                document.getElementById('editRole').value = this.dataset.role;
+                document.getElementById('editLocation').value = this.dataset.location;
+                document.getElementById('editExperience').value = this.dataset.experience;
+                document.getElementById('editAvailability').checked = this.dataset.availability === 'True';
+            });
+        });
+
+        // Populate delete modal
+        document.querySelectorAll('.delete-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                document.getElementById('deleteId').value = this.dataset.id;
+                document.getElementById('deleteAssistanceName').textContent = this.dataset.name;
+            });
+        });
+    </script>
+{% endblock %}

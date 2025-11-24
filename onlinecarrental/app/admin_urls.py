@@ -1,0 +1,56 @@
+from django.urls import path
+from .admin_views import (
+    admin_login, admin_dashboard, admin_logout, add_vehicle, update_vehicle,
+    delete_vehicle, add_spare_part, update_spare_part, delete_spare_part,
+    order_list, update_order_status, cancel_order, refund_order,
+    admin_booking_list, start_booking, return_vehicle, check_car,
+    upload_image, view_admin_account, update_admin_account, vehicle_reviews,verify_booking,verify_upload_image,
+    update_booking_image, assistance_list, assistance_create,
+    assistance_update, assistance_delete, help_request_list,
+    assign_assistance, complete_help_request, help_request_delete,
+    get_help_request_messages, cleaning_service_list,
+    update_cleaning_service, complete_cleaning_service
+)
+
+app_name = 'admin'  
+
+urlpatterns = [
+    path('login/', admin_login, name='admin_login'),
+    path('dashboard/', admin_dashboard, name='admin_dashboard'),
+    path('logout/', admin_logout, name='admin_logout'),
+    path('add_vehicle/', add_vehicle, name='add_vehicle'),
+    path('update_vehicle/<int:vehicle_id>/', update_vehicle, name='update_vehicle'),
+    path('delete_vehicle/<int:vehicle_id>/', delete_vehicle, name='delete_vehicle'),
+    path('add_spare_part/', add_spare_part, name='add_spare_part'),
+    path('update_spare_part/<int:part_id>/', update_spare_part, name='update_spare_part'),
+    path('delete_spare_part/<int:part_id>/', delete_spare_part, name='delete_spare_part'),
+    path('orders/', order_list, name='order_list'),
+    path('orders/update/<int:order_id>/', update_order_status, name='update_order_status'),
+    path('orders/cancel/<int:order_id>/', cancel_order, name='cancel_order'),
+    path('orders/refund/<int:order_id>/', refund_order, name='refund_order'),
+    path('bookings/', admin_booking_list, name='admin_booking_list'),
+    path('bookings/start/<int:booking_id>/', start_booking, name='start_booking'),
+    path('bookings/return/<int:booking_id>/', return_vehicle, name='return_vehicle'),
+    path('checkcar/', check_car, name='check_car'),
+    path('upload_image/', upload_image, name='upload_image'),
+    path('account/', view_admin_account, name='view_admin_account'),
+    path('account_update/', update_admin_account, name='admin_settings'),
+    path('reviews/', vehicle_reviews, name='vehicle_reviews'),
+    path('start-booking/<int:booking_id>/', start_booking, name='start_booking'),  # Assuming this exists
+    path('verify_booking/<int:booking_id>/', verify_booking, name='verify_booking'),
+    path('upload_image/', upload_image, name='upload_image'),
+    path('verify_upload_image/', verify_upload_image, name='verify_upload_image'),
+    path('update_booking_image/<int:booking_id>/', update_booking_image, name='update_booking_image'),
+    path('assistance/', assistance_list, name='assistance_list'),
+    path('assistance/create/', assistance_create, name='assistance_create'),
+    path('assistance/update/', assistance_update, name='assistance_update'),
+    path('assistance/delete/', assistance_delete, name='assistance_delete'),
+    path('help-requests/', help_request_list, name='help_request_list'),
+    path('help-requests/assign/', assign_assistance, name='assign_assistance'),
+    path('help-requests/complete/', complete_help_request, name='complete_help_request'),
+    path('help-requests/delete/', help_request_delete, name='help_request_delete'),
+    path('help-requests/messages/<int:request_id>/', get_help_request_messages, name='get_help_request_messages'),
+    path('cleaning-services/', cleaning_service_list, name='cleaning_service_list'),
+    path('cleaning-services/update/', update_cleaning_service, name='update_cleaning_service'),
+    path('cleaning-services/complete/', complete_cleaning_service, name='complete_cleaning_service'),
+]

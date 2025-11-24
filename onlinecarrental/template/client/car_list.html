@@ -1,0 +1,561 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Car Rental</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* Custom Amazon-like Styles */
+        :root {
+            --amazon-orange: #FF9900;
+            --amazon-dark: #131921;
+            --amazon-light: #F3F3F3;
+            --custom-blue: #007BFF;
+            --custom-dark-blue: #0056b3;
+        }
+
+        .offcanvas-lg {
+            width: 280px;
+            background-color: var(--amazon-light);
+        }
+
+        .content {
+            margin-top: 10vh;
+            margin-left: 300px;
+            padding: 20px;
+            background-color: white;
+            min-height: 90vh;
+            overflow: scroll;
+        }
+
+        .card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #ddd;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-img-top {
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .price {
+            color: #B12704;
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .btn-primary {
+            background-color: var(--custom-blue);
+            border-color: var(--custom-blue);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--custom-dark-blue);
+            border-color: var(--custom-dark-blue);
+        }
+
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875em;
+            margin-top: 0.25rem;
+            display: none;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 991.98px) {
+            .content {
+                margin-left: 0;
+                padding-top: 80px;
+            }
+
+            .offcanvas-lg {
+                top: 56px;
+                height: calc(100vh - 56px);
+            }
+        }
+
+        @media (min-width: 992px) {
+            .offcanvas-lg {
+                position: fixed;
+                left: 0;
+                top: 56px;
+                height: calc(100vh - 56px);
+                visibility: visible;
+                transform: none;
+            }
+        }
+
+        #sidebar {
+            max-width: 300px;
+            background: #1e1e2d;
+            color: white;
+        }
+
+        .offcanvas-title {
+            color: var(--custom-blue);
+        }
+
+        .offcanvas-body {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-label {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #000000;
+        }
+
+        .form-select {
+            background: #2a2a3a;
+            color: white;
+        }
+
+        .form-select:focus {
+            border-color: var(--custom-blue);
+            box-shadow: 0 0 5px var(--custom-blue);
+        }
+
+        .btn-warning {
+            font-weight: bold;
+            background: var(--custom-blue);
+            color: #1e1e2d;
+            border: none;
+            transition: 0.3s;
+        }
+
+        .btn-warning:hover {
+            background: var(--custom-dark-blue);
+            color: white;
+        }
+    </style>
+</head>
+{% include 'navbar.html' %}
+
+<body class="bg-light h-90">
+    <!-- Mobile Filter Toggle -->
+    <button class="btn btn-primary d-lg-none position-fixed filter-toggle rounded-circle shadow" type="button"
+        data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Open filters">
+        <i class="bi bi-funnel"></i>
+    </button>
+
+    <!-- Sidebar/Offcanvas -->
+    <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title">Filter Cars</h5>
+            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-3">
+            <div class="mb-3">
+                <br>
+                <br>
+                <label class="form-label fw-bold">Fuel Type</label>
+                <select id="fuelFilter" class="form-select">
+                    <option value="All">All</option>
+                    <option value="Petrol">Petrol</option>
+                    <option value="Diesel">Diesel</option>
+                    <option value="Electric">Electric</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Transmission</label>
+                <select id="transmissionFilter" class="form-select">
+                    <option value="All">All</option>
+                    <option value="Manual">Manual</option>
+                    <option value="Automatic">Automatic</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Availability</label>
+                <select id="availabilityFilter" class="form-select">
+                    <option value="All">All</option>
+                    <option value="Available">Available</option>
+                    <option value="Booked">Booked</option>
+                    <option value="Maintenance">Maintenance</option>
+                </select>
+            </div>
+
+            <button class="btn btn-warning w-100 mt-3" onclick="filterCars()">
+                <i class="bi bi-funnel"></i> Apply Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content">
+        <div class="row g-4" id="carContainer">
+            {% for car in cars %}
+            <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-3 car-card" data-fuel="{{ car.fuel_type }}"
+                data-transmission="{{ car.transmission_type }}" data-availability="{{ car.availability }}">
+                <div class="card mb-4 shadow-sm">
+                    <img src="{{ car.image.url }}" class="card-img-top img-fluid" alt="{{ car.brand }} {{ car.model }}"
+                        style="height: 200px; object-fit: cover;">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ car.brand }} {{ car.model }}</h5>
+                        <p class="card-text">
+                            <strong>Category:</strong> {{ car.transmission_type }} | {{ car.fuel_type }} <br>
+                            <strong>Mileage:</strong> {{ car.mileage }} km/l <br>
+                            <span class="price">Price per day: ₹{{ car.price_per_day }}</span>
+                        </p>
+                        <div class="d-flex justify-content-between">
+                            <button class="btn btn-info" data-bs-toggle="modal"
+                                data-bs-target="#detailsModal{{ car.id }}">View Details</button>
+                            <button class="btn btn-primary" data-bs-toggle="modal"
+                                data-bs-target="#bookModal{{ car.id }}">Book Now</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Details Modal -->
+            <div class="modal fade" id="detailsModal{{ car.id }}" tabindex="-1"
+                aria-labelledby="detailsModalLabel{{ car.id }}" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-fullscreen-sm-down">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="detailsModalLabel{{ car.id }}">{{ car.brand }} {{ car.model }}
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <img src="{{ car.image.url }}" class="img-fluid rounded"
+                                        alt="{{ car.brand }} {{ car.model }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Brand:</strong> {{ car.brand }}</p>
+                                    <p><strong>Model:</strong> {{ car.model }}</p>
+                                    <p><strong>Number Plate:</strong> {{ car.number_plate }}</p>
+                                    <p><strong>Fuel Type:</strong> {{ car.fuel_type }}</p>
+                                    <p><strong>Transmission:</strong> {{ car.transmission_type }}</p>
+                                    <p><strong>Mileage:</strong> {{ car.mileage }} km/l</p>
+                                    <p><strong>Availability:</strong> {{ car.availability }}</p>
+                                    <p><strong>Price per Day:</strong> ₹{{ car.price_per_day }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button class="btn btn-primary" data-bs-toggle="modal"
+                                data-bs-target="#bookModal{{ car.id }}" onclick="capture_date('{{ car.id }}')">Book
+                                Now</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Modal -->
+            <div class="modal fade" id="bookModal{{ car.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-fullscreen-sm-down">
+                    <div class="modal-content">
+                        <form method="POST" action="{% url 'user:book_vehicle' car.id %}"
+                            onsubmit="return validateForm(this, '{{ car.id }}')" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            <div class="modal-header">
+                                <h5 class="modal-title">Book {{ car.brand }} {{ car.model }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" name="vehicle_id" value="{{ car.id }}">
+                                <div class="row">
+                                    <div class="col-12 col-md-6 mb-3">
+                                        <label class="fw-bold">First Name</label>
+                                        <input type="text" name="first_name" class="form-control"
+                                            value="{{ request.user.first_name }}" required>
+                                        <span class="error-message" id="firstNameError{{ car.id }}">Names must contain
+                                            only letters</span>
+                                    </div>
+                                    <div class="col-12 col-md-6 mb-3">
+                                        <label class="fw-bold">Last Name</label>
+                                        <input type="text" name="last_name" class="form-control"
+                                            value="{{ request.user.last_name }}" required>
+                                        <span class="error-message" id="lastNameError{{ car.id }}">Names must contain
+                                            only letters</span>
+                                    </div>
+                                </div>
+                                <label class="fw-bold">Street</label>
+                                <input type="text" name="street" class="form-control mb-3" required>
+                                <label class="fw-bold">City</label>
+                                <input type="text" name="city" class="form-control mb-3" required>
+                                <label class="fw-bold">State</label>
+                                <input type="text" name="state" class="form-control mb-3" required>
+                                <label class="fw-bold">Postal Code</label>
+                                <input type="text" name="postal_code" class="form-control mb-3" required>
+                                <span class="error-message" id="postalCodeError{{ car.id }}">Must be exactly 6
+                                    digits</span>
+                                <label class="fw-bold">Email</label>
+                                <input type="email" name="email" class="form-control mb-3"
+                                    value="{{ request.user.email }}" readonly>
+                                <label class="fw-bold">Phone Number</label>
+                                <input type="text" name="phone" class="form-control mb-3"
+                                    value="{{ request.user.customer.phone|default:'' }}" required>
+                                <span class="error-message" id="phoneError{{ car.id }}">Must be exactly 10 digits</span>
+                                <label class="fw-bold">Driving Licence Number</label>
+                                <input type="text" name="driving_licence" class="form-control mb-3"
+                                    value="{{ request.user.customer.drivers_license|default:'' }}" required>
+                                <span class="error-message" id="licenseError{{ car.id }}">Must follow SS-YYYYNNNNNNN
+                                    format</span>
+                                <label class="fw-bold">Driving Licence Image (Optional)</label>
+                                <input type="file" name="driving_licence_image" class="form-control mb-3" accept="image/*">
+                                <div class="row">
+                                    <div class="col-12 col-md-6 mb-3">
+                                        <label class="fw-bold">Start Date</label>
+                                        <input type="date" name="start_date" id="startDate{{ car.id }}"
+                                            class="form-control" required
+                                            onchange="validateDates('{{ car.id }}'); checkAvailability('{{ car.id }}')">
+                                    </div>
+                                    <div class="col-12 col-md-6 mb-3">
+                                        <label class="fw-bold">End Date</label>
+                                        <input type="date" name="end_date" id="endDate{{ car.id }}" class="form-control"
+                                            required
+                                            onchange="validateDates('{{ car.id }}'); checkAvailability('{{ car.id }}'); calculatePrice(this, {{ car.price_per_day }})">
+                                        <span class="error-message" id="dateError{{ car.id }}">End date must be after
+                                            start date</span>
+                                    </div>
+                                </div>
+                                <div id="availabilityMessage{{ car.id }}" class="mt-2"></div>
+                                <label class="fw-bold">Total Price (₹)</label>
+                                <input type="text" name="total_price" id="totalPrice{{ car.id }}" class="form-control"
+                                    readonly>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-success"
+                                    onclick="proceedToPayment('{{ car.id }}')">Proceed to Payment</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Modal -->
+            <div class="modal fade" id="paymentModal{{ car.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-fullscreen-sm-down">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">UPI Payment</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="text-center">
+                                <img src="{% static 'images/upi-logo.png' %}" alt="UPI Logo" class="img-fluid mb-3"
+                                    style="max-width: 100px;">
+                                <h4>Scan to Pay</h4>
+                                <img src="{% static 'images/qr-code.png' %}" alt="QR Code" class="img-fluid mb-3"
+                                    style="max-width: 200px;">
+                                <p>Or</p>
+                                <h4>Enter UPI ID</h4>
+                                <input type="text" class="form-control mb-3" placeholder="Enter UPI ID" required>
+                                <button class="btn btn-success w-100" onclick="confirmPayment('{{ car.id }}')">Pay
+                                    Now</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        function filterCars() {
+            let fuelFilter = document.getElementById("fuelFilter").value;
+            let transmissionFilter = document.getElementById("transmissionFilter").value;
+            let availabilityFilter = document.getElementById("availabilityFilter").value;
+
+            let cars = document.querySelectorAll(".car-card");
+
+            cars.forEach(car => {
+                let fuelType = car.getAttribute("data-fuel");
+                let transmissionType = car.getAttribute("data-transmission");
+                let availability = car.getAttribute("data-availability");
+
+                let showCar = true;
+
+                if (fuelFilter !== "All" && fuelType !== fuelFilter) {
+                    showCar = false;
+                }
+                if (transmissionFilter !== "All" && transmissionType !== transmissionFilter) {
+                    showCar = false;
+                }
+                if (availabilityFilter !== "All" && availability !== availabilityFilter) {
+                    showCar = false;
+                }
+
+                car.style.display = showCar ? "block" : "none";
+            });
+        }
+
+        function validateForm(form, carId) {
+            // Regular expressions
+            const nameRegex = /^[A-Za-z]+$/;
+            const postalCodeRegex = /^\d{6}$/;
+            const phoneRegex = /^\d{10}$/;
+            const licenseRegex = /^[A-Z]{2}\d{2}(\d{4})\d{7}$/;
+            const currentYear = new Date().getFullYear();
+
+            // Get form values
+            const firstName = form.first_name.value;
+            const lastName = form.last_name.value;
+            const postalCode = form.postal_code.value;
+            const phone = form.phone.value;
+            const drivingLicense = form.driving_licence.value;
+
+            // Reset all error messages
+            document.querySelectorAll(`#bookModal${carId} .error-message`).forEach(el => el.style.display = 'none');
+
+            let isValid = true;
+
+            // Validate first name
+            if (!nameRegex.test(firstName)) {
+                document.getElementById(`firstNameError${carId}`).style.display = 'block';
+                isValid = false;
+            }
+
+            // Validate last name
+            if (!nameRegex.test(lastName)) {
+                document.getElementById(`lastNameError${carId}`).style.display = 'block';
+                isValid = false;
+            }
+
+            // Validate postal code
+            if (!postalCodeRegex.test(postalCode)) {
+                document.getElementById(`postalCodeError${carId}`).style.display = 'block';
+                isValid = false;
+            }
+
+            // Validate phone number
+            if (!phoneRegex.test(phone)) {
+                document.getElementById(`phoneError${carId}`).style.display = 'block';
+                isValid = false;
+            }
+
+            // Validate driving license
+            if (!licenseRegex.test(drivingLicense)) {
+                document.getElementById(`licenseError${carId}`).style.display = 'block';
+                document.getElementById(`licenseError${carId}`).innerHTML = 'Invalid driving license format.';
+                isValid = false;
+            } else {
+                const yearMatch = drivingLicense.match(licenseRegex);
+                const licenseYear = parseInt(yearMatch[1]); // captured year from regex
+
+                const currentYear = new Date().getFullYear();
+                if (licenseYear < 1980 || licenseYear > currentYear) {
+                    document.getElementById(`licenseError${carId}`).innerHTML = `Year must be between 1980 and ${currentYear}`;
+                    document.getElementById(`licenseError${carId}`).style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById(`licenseError${carId}`).style.display = 'none';
+                }
+            }
+
+            // Check dates
+            if (!validateDates(carId)) {
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function proceedToPayment(carId) {
+            const form = document.querySelector(`#bookModal${carId} form`);
+            if (!validateForm(form, carId)) {
+                return;
+            }
+
+            const startDate = form.start_date.value;
+            const endDate = form.end_date.value;
+            const totalPrice = form.total_price.value;
+
+            if (!startDate || !endDate || !totalPrice) {
+                alert("Please fill all fields before proceeding to payment.");
+                return;
+            }
+
+            const bookingModal = bootstrap.Modal.getInstance(document.getElementById(`bookModal${carId}`));
+            bookingModal.hide();
+
+            const paymentModal = new bootstrap.Modal(document.getElementById(`paymentModal${carId}`));
+            paymentModal.show();
+        }
+
+        function confirmPayment(carId) {
+            alert("Payment successful! Your booking is confirmed.");
+            const paymentModal = bootstrap.Modal.getInstance(document.getElementById(`paymentModal${carId}`));
+            paymentModal.hide();
+            document.querySelector(`#bookModal${carId} form`).submit();
+        }
+
+        function validateDates(carId) {
+            let startDate = document.getElementById(`startDate${carId}`).value;
+            let endDate = document.getElementById(`endDate${carId}`).value;
+            let dateError = document.getElementById(`dateError${carId}`);
+
+            dateError.style.display = 'none';
+
+            if (startDate && endDate) {
+                let start = new Date(startDate);
+                let end = new Date(endDate);
+
+                if (start >= end) {
+                    dateError.style.display = 'block';
+                    document.getElementById(`endDate${carId}`).value = "";
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function checkAvailability(carId) {
+            const startDate = document.getElementById(`startDate${carId}`).value;
+            const endDate = document.getElementById(`endDate${carId}`).value;
+            const availabilityMessage = document.getElementById(`availabilityMessage${carId}`);
+
+            if (startDate && endDate) {
+                fetch(`/check-availability/${carId}/?start_date=${startDate}&end_date=${endDate}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.available) {
+                            availabilityMessage.textContent = "Vehicle is available for the selected dates.";
+                            availabilityMessage.classList.remove('text-danger');
+                            availabilityMessage.classList.add('text-success');
+                        } else {
+                            availabilityMessage.textContent = "Vehicle is not available for the selected dates.";
+                            availabilityMessage.classList.remove('text-success');
+                            availabilityMessage.classList.add('text-danger');
+                        }
+                    });
+            }
+        }
+
+        function calculatePrice(input, pricePerDay) {
+            let startDate = input.form.start_date.value;
+            let endDate = input.value;
+            if (startDate && endDate) {
+                let diff = (new Date(endDate) - new Date(startDate)) / (1000 * 60 * 60 * 24) + 1;
+                if (diff > 0) {
+                    document.getElementById(`totalPrice${input.form.vehicle_id.value}`).value = diff * pricePerDay;
+                } else {
+                    document.getElementById(`totalPrice${input.form.vehicle_id.value}`).value = '';
+                    document.getElementById(`dateError${input.form.vehicle_id.value}`).style.display = 'block';
+                }
+            }
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Signup</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-dark text-white">
+    <div class="container d-flex justify-content-center align-items-center" style="height: 100vh;">
+        <div class="card p-4 text-dark" style="width: 400px;">
+            <h3 class="text-center">Sign Up</h3>
+            {% if error_message %}
+                <div class="alert alert-danger text-center" role="alert">
+                    {{ error_message }}
+                </div>
+            {% endif %}
+            <form method="POST" id="signupForm" onsubmit="return validateForm()">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="email">Email</label>
+                    <input type="email" name="email" id="email" class="form-control" required>
+                    <small id="emailError" class="text-danger"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="password1">Password</label>
+                    <input type="password" name="password1" id="password1" class="form-control" required>
+                    <small id="passwordError" class="text-danger"></small>
+                </div>
+                <div class="mb-3">
+                    <label for="password2">Confirm Password</label>
+                    <input type="password" name="password2" id="password2" class="form-control" required>
+                    <small id="confirmPasswordError" class="text-danger"></small>
+                </div>
+            
+                <button type="submit" class="btn btn-success w-100">Sign Up</button>
+            </form>
+            
+            <div class="text-center mt-3">
+                <a href="{% url 'user:login' %}" class="text-primary">Already have an account? Login</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function validateForm() {
+            let isValid = true;
+            const email = document.getElementById('email');
+            const password1 = document.getElementById('password1');
+            const password2 = document.getElementById('password2');
+            
+            // Reset error messages
+            document.getElementById('emailError').textContent = '';
+            document.getElementById('passwordError').textContent = '';
+            document.getElementById('confirmPasswordError').textContent = '';
+
+            // Email validation
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailPattern.test(email.value)) {
+                document.getElementById('emailError').textContent = 'Please enter a valid email address';
+                isValid = false;
+            }
+
+            // Password length validation
+            if (password1.value.length < 5) {
+                document.getElementById('passwordError').textContent = 'Password must be at least 5 characters long';
+                isValid = false;
+            }
+
+            // Password match validation
+            if (password1.value !== password2.value) {
+                document.getElementById('confirmPasswordError').textContent = 'Passwords do not match';
+                isValid = false;
+            }
+
+            return isValid;
+        }
+    </script>
+</body>
+</html>
